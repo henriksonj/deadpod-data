@@ -292,7 +292,7 @@ def main():
         conn.close()
         return
 
-    print(f"\\nFound {len(post_urls)} post(s) in the last {MONTHS_BACK} months.\n")
+    print(f"\nFound {len(post_urls)} post(s) in the last {MONTHS_BACK} months.\n")
 
     processed = 0
 
