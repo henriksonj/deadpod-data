@@ -2,8 +2,7 @@
 """
 scrape_recent.py
 Fetches recent Deadpod blog posts and inserts/updates them in deadpod.db.
-Scrapes the monthly archive pages for the last N months and picks up any
-posts not already in the DB.
+Scrapes the monthly archive pages for the last N months and updates the DB.
 
 Usage:
     python3 ~/python/scrape_recent.py
@@ -16,29 +15,22 @@ from datetime import datetime, timezone, date
 from urllib.request import urlopen, Request
 from urllib.error import URLError
 
-DB_PATH   = os.path.expanduser('~/python/deadpod.db')
+DB_PATH = os.path.expanduser('~/python/deadpod.db')
 BLOG_BASE = 'https://deadshow.blogspot.com'
-MONTHS_BACK = 2   # how many recent months to check for new posts
-
-# --- Helpers -----------------------------------------------------------------
+MONTHS_BACK = 2
 
 def fetch(url):
     req = Request(url, headers={'User-Agent': 'Mozilla/5.0 (Deadpod-Scraper/1.0)'})
     with urlopen(req, timeout=15) as r:
         return r.read().decode('utf-8', errors='replace')
 
-
 def get_recent_post_urls(months_back=2):
-    """
-    Scrape the monthly archive pages for the last N months and return
-    all post URLs found, sorted newest-first.
-    """
     today = date.today()
-    urls  = []
-    seen  = set()
+    urls = []
+    seen = set()
 
     for i in range(months_back):
-        year  = today.year - ((today.month - 1 - i) < 0)
+        year = today.year - ((today.month - 1 - i) < 0)
         month = ((today.month - 1 - i) % 12) + 1
         archive_url = f'{BLOG_BASE}/{year}/{month:02d}/'
         print(f"  Checking archive: {archive_url}")
@@ -60,9 +52,7 @@ def get_recent_post_urls(months_back=2):
 
     return urls
 
-
 def parse_post_date(title):
-    """Extract podcast_date from title like 'Dead Show/podcast for 3/27/26'."""
     m = re.search(r'for\s+(\d{1,2})/(\d{1,2})/(\d{2,4})', title, re.IGNORECASE)
     if m:
         mo, dy, yr = m.group(1), m.group(2), m.group(3)
@@ -73,9 +63,7 @@ def parse_post_date(title):
             pass
     return None
 
-
 def parse_show_date(content):
-    """Extract concert date from lines like: Uniondale, NY 3/12/1992 - Thursday"""
     m = re.search(r'\b(\d{1,2})/(\d{1,2})/(\d{4})\b', content)
     if m:
         mo, dy, yr = m.group(1), m.group(2), m.group(3)
@@ -85,9 +73,6 @@ def parse_show_date(content):
             pass
     return None
 
-
-# --- Venue / city extraction --------------------------------------------------
-# US state abbreviations
 _US_STATES = {
     'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN',
     'IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV',
@@ -95,7 +80,6 @@ _US_STATES = {
     'TX','UT','VT','VA','WA','WV','WI','WY','DC'
 }
 
-# Grateful Dead tour cities — used to split venue from city on single-line blocks
 _GD_CITIES = {
     'New York','New York City','Brooklyn','Albany','Syracuse','Buffalo','Rochester',
     'Uniondale','East Rutherford','Philadelphia','Pittsburgh','Cleveland','Columbus',
@@ -121,25 +105,39 @@ _GD_CITIES = {
 }
 
 _ARTIST_LINE_PAT = re.compile(
-    r'(?:Grateful Dead|Bob Weir(?:\s*&\s*Ratdog)?|Ratdog|'
-    r'Jerry Garcia(?:\s+Band)?|Phil Lesh(?:\s+and\s+Friends)?)',
+    r'(?:Grateful Dead|Bob Weir(?:\s*&\s*Ratdog)?|Ratdog|Jerry Garcia(?:\s+Band)?|Phil Lesh(?:\s+and\s+Friends)?)',
     re.IGNORECASE
 )
 
-
 def _split_venue_city(line):
     """
-    Split a string like:
+    Split a line like:
+      "Madison Square Garden New York, NY"
       "Community War Memorial Auditorium Rochester, NY 4/9/1982 - Friday"
+      "Nassau Veterans Memorial Coliseum Uniondale, NY"
     into (venue, city).
-    1. Strip trailing date / weekday.
-    2. Find rightmost ", STATE" anchor.
-    3. Walk left using _GD_CITIES lookup; fall back to last 1-2 words.
     """
     line = re.sub(r'\s+\d{1,2}/\d{1,2}/\d{2,4}.*$', '', line).strip()
     line = re.sub(r'\s*-\s*\w+day\s*$', '', line).strip()
 
-    # Find rightmost valid state abbreviation
+    m = re.search(r'^(.*)\s+([A-Za-z][A-Za-z .\'-]*?)\s*,\s*([A-Z]{2})$', line)
+    if m and m.group(3) in _US_STATES:
+        venue = m.group(1).strip().rstrip(' ,-')
+        city = f"{m.group(2).strip()}, {m.group(3)}"
+        return venue or None, city
+
+    m = re.search(r'^(.*)\s+([A-Za-z][A-Za-z .\'-]*?)\s+([A-Z]{2})$', line)
+    if m and m.group(3) in _US_STATES:
+        venue = m.group(1).strip().rstrip(' ,-')
+        city = f"{m.group(2).strip()}, {m.group(3)}"
+        return venue or None, city
+
+    return None, None
+
+def _split_venue_city(line):
+    line = re.sub(r'\s+\d{1,2}/\d{1,2}/\d{2,4}.*$', '', line).strip()
+    line = re.sub(r'\s*-\s*\w+day\s*$', '', line).strip()
+
     state_m = None
     for m in re.finditer(r',\s+([A-Z]{2})\b', line):
         if m.group(1) in _US_STATES:
@@ -147,49 +145,31 @@ def _split_venue_city(line):
     if not state_m:
         return None, None
 
-    state        = state_m.group(1)
+    state = state_m.group(1)
     before_comma = line[:state_m.start()].strip()
 
-    # Try known GD city lookup (longest match first)
     for city in sorted(_GD_CITIES, key=len, reverse=True):
         if before_comma.endswith(city):
             venue = before_comma[:-len(city)].strip().rstrip(' ,-')
             return (venue or None), f'{city}, {state}'
 
-    # Fallback: last 2, then 1 word(s) as city name
     words = before_comma.split()
     for n in (2, 1):
-        city_try  = ' '.join(words[-n:])
+        city_try = ' '.join(words[-n:])
         venue_try = ' '.join(words[:-n]).strip().rstrip(' ,-')
         if venue_try and len(venue_try) > 3:
             return venue_try, f'{city_try}, {state}'
 
     return None, f'{before_comma}, {state}'
 
-
 def parse_venue_city(content):
-    """
-    Handles both multi-line and single-line venue blocks.
-
-    Multi-line (older posts, full structure preserved):
-        Grateful Dead
-        Nassau Veterans Memorial Coliseum
-        Uniondale, NY 3/12/1992 - Thursday
-
-    Single-line (newer posts / after Blogger's whitespace collapse):
-        Grateful Dead Community War Memorial Auditorium Rochester, NY 4/9/1982 - Friday
-
-    Returns (venue, city) or (None, None).
-    """
-    # Case 1: multi-line block
     m = re.search(
-        r'(?:Grateful Dead|Bob Weir[^\n]*?|Jerry Garcia[^\n]*?|Phil Lesh[^\n]*?|Ratdog)'
-        r'\s*\n([^\n]{3,})\n([^\n]+)',
+        r'(?:Grateful Dead|Bob Weir[^\n]*?|Jerry Garcia[^\n]*?|Phil Lesh[^\n]*?|Ratdog)\s*\n([^\n]{3,})\n([^\n]+)',
         content, re.IGNORECASE
     )
     if m:
         venue_cand = m.group(1).strip()
-        city_line  = m.group(2).strip()
+        city_line = m.group(2).strip()
         sm = re.search(r',\s+([A-Z]{2})\b', city_line)
         if sm and sm.group(1) in _US_STATES:
             city_clean = re.sub(r'\s+\d{1,2}/\d{1,2}/\d{2,4}.*$', '', city_line).strip()
@@ -197,9 +177,8 @@ def parse_venue_city(content):
             city_clean = re.sub(r'\s*\|.*$', '', city_clean).strip()
             return venue_cand, city_clean
 
-    # Case 2: single-line — artist + venue + city all on one line
     for am in _ARTIST_LINE_PAT.finditer(content):
-        line_end  = content.find('\n', am.end())
+        line_end = content.find('\n', am.end())
         if line_end == -1:
             line_end = len(content)
         remainder = content[am.end():line_end].strip()
@@ -211,21 +190,14 @@ def parse_venue_city(content):
 
     return None, None
 
-
-# --- Setlist / audio ---------------------------------------------------------
-
 def parse_setlist(content):
-    """
-    Extract songs from the structured block between the date line and the Libsyn URL.
-    Returns (setlist_text, audio_url).
-    """
     block_match = re.search(
         r'\d{1,2}/\d{1,2}/\d{4}[^\n]*\n(.*?)(https?://traffic\.libsyn\.com/\S+)',
         content, re.DOTALL
     )
     if not block_match:
         audio_match = re.search(r'(https?://traffic\.libsyn\.com/\S+)', content)
-        audio_url   = audio_match.group(1).strip() if audio_match else None
+        audio_url = audio_match.group(1).strip() if audio_match else None
         return '', audio_url
 
     raw_block = block_match.group(1)
@@ -258,42 +230,35 @@ def parse_setlist(content):
 
     return ' ; '.join(songs), audio_url
 
-
 def parse_notes(content):
-    """Return the narrative intro (text before the venue block), up to 1000 chars."""
     m = re.search(r'^(.*?)(?:Grateful Dead|Bob Weir|Jerry Garcia|Phil Lesh)',
                   content, re.DOTALL | re.IGNORECASE)
     if m:
         return m.group(1).strip()[:1000]
     return ''
 
-
 def scrape_post(url):
-    """Fetch and parse one blog post. Returns a dict or None on failure."""
     try:
         html = fetch(url)
     except URLError as e:
         print(f"    ERROR: {e}")
         return None
 
-    # Strip HTML tags and normalise whitespace
     text = re.sub(r'<[^>]+>', ' ', html)
-    for entity, char in [('&gt;', '>'), ('&lt;', '<'), ('&#39;', "'"),
-                          ('&amp;', '&'), ('&nbsp;', ' ')]:
+    for entity, char in [('&gt;', '>'), ('&lt;', '<'), ('&#39;', "'"), ('&amp;', '&'), ('&nbsp;', ' ')]:
         text = text.replace(entity, char)
     text = re.sub(r'\s{2,}', '\n', text)
 
-    # Title
     title_m = re.search(r'<title>([^<]+)</title>', html)
-    title   = title_m.group(1).strip() if title_m else ''
-    title   = re.sub(r'\s*[-|].*$', '', title).strip()
-    title   = re.sub(r'^The Deadpod:\s*', '', title).strip()
+    title = title_m.group(1).strip() if title_m else ''
+    title = re.sub(r'\s*[-|].*$', '', title).strip()
+    title = re.sub(r'^The Deadpod:\s*', '', title).strip()
 
-    podcast_date            = parse_post_date(title)
-    show_date               = parse_show_date(text)
-    venue, city             = parse_venue_city(text)
+    podcast_date = parse_post_date(title)
+    show_date = parse_show_date(text)
+    venue, city = parse_venue_city(text)
     setlist_text, audio_url = parse_setlist(text)
-    notes                   = parse_notes(text)
+    notes = parse_notes(text)
 
     artist = 'Grateful Dead'
     if re.search(r'Bob Weir.*Ratdog|Ratdog', text, re.IGNORECASE):
@@ -304,28 +269,22 @@ def scrape_post(url):
         artist = 'Phil Lesh and Friends'
 
     return {
-        'post_url':     url,
+        'post_url': url,
         'podcast_date': podcast_date,
-        'show_date':    show_date,
-        'artist':       artist,
-        'venue':        venue,
-        'city':         city,
-        'audio_url':    audio_url,
+        'show_date': show_date,
+        'artist': artist,
+        'venue': venue,
+        'city': city,
+        'audio_url': audio_url,
         'setlist_text': setlist_text,
-        'notes':        notes,
-        'title':        title,
-        'scraped_at':   datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'notes': notes,
+        'title': title,
+        'scraped_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
     }
-
-
-# --- Main --------------------------------------------------------------------
 
 def main():
     conn = sqlite3.connect(DB_PATH)
-    cur  = conn.cursor()
-
-    cur.execute('SELECT post_url FROM shows')
-    existing = {row[0] for row in cur.fetchall()}
+    cur = conn.cursor()
 
     post_urls = get_recent_post_urls(MONTHS_BACK)
     if not post_urls:
@@ -333,41 +292,100 @@ def main():
         conn.close()
         return
 
-    print(f"\nFound {len(post_urls)} post(s) in the last {MONTHS_BACK} months.\n")
+    print(f"\\nFound {len(post_urls)} post(s) in the last {MONTHS_BACK} months.\n")
 
-    inserted = 0
+    processed = 0
+
     for url in post_urls:
-        if url in existing:
-            print(f"  Already in DB: {url}")
-            continue
-
         print(f"  Scraping: {url}")
         data = scrape_post(url)
         if not data:
             continue
 
+        cur.execute(
+            "SELECT show_date, venue, city, title FROM shows WHERE post_url = ?",
+            (url,)
+        )
+        existing_row = cur.fetchone()
+
         cur.execute("""
-            INSERT OR IGNORE INTO shows
+            INSERT INTO shows
                 (post_url, podcast_date, show_date, artist, venue, city,
                  audio_url, setlist_text, notes, title, scraped_at)
             VALUES
                 (:post_url, :podcast_date, :show_date, :artist, :venue, :city,
                  :audio_url, :setlist_text, :notes, :title, :scraped_at)
+            ON CONFLICT(post_url) DO UPDATE SET
+                podcast_date = COALESCE(excluded.podcast_date, shows.podcast_date),
+                show_date    = COALESCE(excluded.show_date, shows.show_date),
+                artist       = COALESCE(excluded.artist, shows.artist),
+
+                venue = CASE
+                    WHEN shows.venue IS NULL OR TRIM(shows.venue) = ''
+                    THEN excluded.venue
+                    ELSE shows.venue
+                END,
+
+                city = CASE
+                    WHEN shows.city IS NULL OR TRIM(shows.city) = ''
+                    THEN excluded.city
+                    ELSE shows.city
+                END,
+
+                audio_url = CASE
+                    WHEN shows.audio_url IS NULL OR TRIM(shows.audio_url) = ''
+                    THEN excluded.audio_url
+                    ELSE shows.audio_url
+                END,
+
+                setlist_text = CASE
+                    WHEN shows.setlist_text IS NULL OR TRIM(shows.setlist_text) = ''
+                    THEN excluded.setlist_text
+                    ELSE shows.setlist_text
+                END,
+
+                notes = CASE
+                    WHEN shows.notes IS NULL OR TRIM(shows.notes) = ''
+                    THEN excluded.notes
+                    ELSE shows.notes
+                END,
+
+                title      = COALESCE(excluded.title, shows.title),
+                scraped_at = excluded.scraped_at
         """, data)
 
-        if cur.rowcount:
-            songs_preview = data['setlist_text'][:60] if data['setlist_text'] else '(none)'
+        songs_preview = data['setlist_text'][:60] if data['setlist_text'] else '(none)'
+
+        if existing_row is None:
             print(f"    + Inserted: {data['title']}")
-            print(f"      show_date={data['show_date']} | venue={data['venue']} | city={data['city']}")
-            print(f"      songs={songs_preview}...")
-            inserted += 1
         else:
-            print(f"    Skipped (duplicate): {url}")
+            old_show_date, old_venue, old_city, old_title = existing_row
+            changed_fields = []
+
+            if data.get('show_date') and data.get('show_date') != old_show_date:
+                changed_fields.append(f"show_date: {old_show_date} -> {data['show_date']}")
+            if data.get('venue') and old_venue in (None, '') and data.get('venue') != old_venue:
+                changed_fields.append(f"venue: {old_venue} -> {data['venue']}")
+            if data.get('city') and old_city in (None, '') and data.get('city') != old_city:
+                changed_fields.append(f"city: {old_city} -> {data['city']}")
+            if data.get('title') and data.get('title') != old_title:
+                changed_fields.append(f"title: {old_title} -> {data['title']}")
+
+            if changed_fields:
+                print(f"    ~ Updated: {data['title']}")
+                for field in changed_fields:
+                    print(f"      {field}")
+            else:
+                print(f"    = Unchanged: {data['title']}")
+
+        print(f"      show_date={data['show_date']} | venue={data['venue']} | city={data['city']}")
+        print(f"      songs={songs_preview}...")
+        processed += 1
 
     conn.commit()
     conn.close()
-    print(f"\nDone. {inserted} new show(s) added.")
-
+    print(f"\nDone. {processed} post(s) processed.")
 
 if __name__ == '__main__':
     main()
+
