@@ -2,7 +2,7 @@
 # update-jukebox.sh
 # Scrape recent Deadpod posts, export shows.json, copy it to deadpod-data,
 # then pull/rebase, commit, and push safely.
-# Exits non-zero on failure and logs every step.
+# Sends a one-line email alert on failure using mail_config.ini.
 
 set -euo pipefail
 
@@ -10,15 +10,60 @@ LOG="$HOME/python/update-jukebox.log"
 REPO="$HOME/python/deadpod-data"
 SRC_JSON="$HOME/python/shows.json"
 DEST_JSON="$REPO/shows.json"
+MAIL_CONFIG="$HOME/python/mail_config.ini"
 
 log() {
     local msg="$1"
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $msg" | tee -a "$LOG"
+    local line="[$(date '+%Y-%m-%d %H:%M:%S')] $msg"
+    # Cron already redirects stdout into $LOG, so only echo to the
+    # terminal when run interactively; otherwise write to $LOG once.
+    if [[ -t 1 ]]; then
+        echo "$line" | tee -a "$LOG"
+    else
+        echo "$line" >> "$LOG"
+    fi
+}
+
+send_email_alert() {
+    local subject="$1"
+    local body="$2"
+
+    python3 - "$MAIL_CONFIG" "$subject" "$body" >> "$LOG" 2>&1 <<'PY'
+import configparser
+import smtplib
+import sys
+from email.message import EmailMessage
+
+config_file, subject, body = sys.argv[1], sys.argv[2], sys.argv[3]
+
+cfg = configparser.ConfigParser()
+cfg.read(config_file)
+
+smtp_host = cfg.get("mail", "smtp_host", fallback="smtp.gmail.com")
+smtp_port = cfg.getint("mail", "smtp_port", fallback=587)
+username  = cfg.get("mail", "username")
+password  = cfg.get("mail", "password")
+from_addr = cfg.get("mail", "from_addr")
+to_addr   = cfg.get("mail", "to_addr")
+
+msg = EmailMessage()
+msg["Subject"] = subject
+msg["From"] = from_addr
+msg["To"] = to_addr
+msg.set_content(body)
+
+with smtplib.SMTP(smtp_host, smtp_port) as smtp:
+    smtp.ehlo()
+    smtp.starttls()
+    smtp.login(username, password)
+    smtp.send_message(msg)
+PY
 }
 
 fail() {
     local msg="$1"
     log "FAIL: $msg"
+    send_email_alert "[Deadpod] update-jukebox FAILED" "$msg" || log "WARN: email alert failed"
     exit 1
 }
 
