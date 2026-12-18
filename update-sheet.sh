@@ -1,7 +1,8 @@
 #!/bin/bash
 # update-sheet.sh
 # Add new Deadpod episodes to Deadpod-scraped-GOOD.xlsx, then copy the
-# spreadsheet and updater into deadpod-data and pull/rebase, commit, push.
+# spreadsheet to the media_2tb share (for Fennario), and the spreadsheet and
+# updater into deadpod-data and pull/rebase, commit, push.
 # Runs from cron Fridays 20:30, after update-jukebox.sh (20:00).
 # Sends a one-line email alert on failure using mail_config.ini.
 
@@ -13,6 +14,7 @@ REPO="$PY/deadpod-data"
 SHEET="Deadpod-scraped-GOOD.xlsx"
 UPDATER="deadpod_sheet_update.py"
 MAIL_CONFIG="$PY/mail_config.ini"
+SHARE="/mnt/media_2tb"   # Samba share media_2tb, opened from Fennario
 
 log() {
     local line="[$(date '+%Y-%m-%d %H:%M:%S')] $1"
@@ -49,6 +51,14 @@ cd "$PY"
 
 log "Adding new episodes to $SHEET..."
 "$PY/deadpod-env/bin/python" "$UPDATER" "$SHEET" --write >> "$LOG" 2>&1 || fail "$UPDATER failed"
+
+log "Copying $SHEET to the media_2tb share..."
+if mountpoint -q "$SHARE"; then
+    cp "$PY/$SHEET" "$SHARE/.$SHEET.tmp" && mv -f "$SHARE/.$SHEET.tmp" "$SHARE/$SHEET" \
+        || fail "copy to $SHARE failed"
+else
+    fail "$SHARE is not mounted; share copy not updated"
+fi
 
 [[ -d "$REPO/.git" ]] || fail "git repo not found at $REPO"
 cd "$REPO"
