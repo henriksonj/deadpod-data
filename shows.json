@@ -93,11 +93,21 @@
     "venue": "Star Theatre (Travelodge Theatre in the Round)",
     "city": "Phoenix, AZ",
     "songs": [
+      "Cold Rain And Snow",
+      "Yellow Dog Story",
       "China Cat Sunflower",
       "I Know You Rider",
+      "High Time",
+      "Dire Wolf",
+      "Hard To Handle",
+      "Monkey And The Engineer",
+      "I've Been All Around This World",
+      "Me And My Uncle",
+      "Black Peter",
       "Katie Mae",
       "Impromptu Blues*",
-      "Not Fade Away*"
+      "Not Fade Away*",
+      "Turn On Your Lovelight*"
     ]
   },
   {
@@ -109,8 +119,9 @@
     "venue": "Providence Civic Center",
     "city": "Providence, RI",
     "songs": [
-      "Set Two",
       "Alabama Getaway",
+      "Greatest Story Ever Told",
+      "Ship of Fools",
       "Estimated Prophet",
       "He's Gone",
       "Jam",
@@ -118,7 +129,9 @@
       "Drums",
       "Space",
       "The Other One",
-      "Wharf Rat"
+      "Wharf Rat",
+      "Around and Around",
+      "U.S. Blues"
     ]
   },
   {
@@ -130,10 +143,16 @@
     "venue": "Providence Civic Center",
     "city": "Providence, RI",
     "songs": [
-      "Set One",
+      "New Minglewood Blues",
+      "They Love Each Other",
       "Me and My Uncle",
+      "Big River",
+      "Althea",
+      "Easy to Love You",
+      "Brown Eyed Women",
       "Lost Sailor",
-      "Saint of Circumstance"
+      "Saint of Circumstance",
+      "Deal"
     ]
   },
   {
@@ -217,13 +236,13 @@
     "venue": "The Spectrum",
     "city": "Philadelphia, PA",
     "songs": [
-      "Set One",
       "Touch Of Grey",
       "Greatest Story Ever Told",
       "Candyman",
       "Picasso Moon",
       "Just A Little Light",
       "Tennessee Jed",
+      "Stuck Inside Of Mobile With The Memphis Blues Again",
       "Stagger Lee",
       "The Promised Land",
       "California Earthquake (Whole Lotta Shakin' Goin' On)"
@@ -285,11 +304,15 @@
     "venue": "Madison Square Garden",
     "city": "New York, NY",
     "songs": [
+      "Samson and Delilah",
+      "Eyes of the World",
       "Saint of Circumstance",
       "Drums",
       "Space",
       "The Other One",
-      "Wharf Rat"
+      "Wharf Rat",
+      "Good Lovin'",
+      "Attics of My Life"
     ]
   },
   {
@@ -301,10 +324,15 @@
     "venue": "Madison Square Garden",
     "city": "New York, NY",
     "songs": [
-      "I really dig the “Big River”",
-      "Set One",
       "Touch of Grey",
-      "Big River"
+      "Greatest Story Ever Told",
+      "Loser",
+      "New Minglewood Blues",
+      "Candyman",
+      "Big River",
+      "Maggie's Farm",
+      "Row Jimmy",
+      "Let It Grow"
     ]
   },
   {
@@ -2839,6 +2867,7 @@
       "Sugaree",
       "New Minglewood Blues [1]",
       "Ramble On Rose",
+      "Stuck Inside of Mobile With The Memphis Blues Again",
       "Row Jimmy",
       "Let It Grow"
     ]
@@ -2951,6 +2980,7 @@
       "Alabama Getaway**",
       "Dire Wolf**",
       "Cassidy**",
+      "Stuck Inside Of Mobile With The Memphis Blues Again**",
       "Drums",
       "Space",
       "The Other One***",
@@ -3724,6 +3754,7 @@
       "Candyman",
       "Louie Louie",
       "Cumberland Blues",
+      "Stuck Inside of Mobile With The Memphis Blues Again",
       "Deal"
     ]
   },
@@ -3895,6 +3926,7 @@
       "Franklin's Tower",
       "Little Red Rooster",
       "Loser",
+      "Stuck Inside Of Mobile With The Memphis Blues Again",
       "Tennessee Jed",
       "One way or another"
     ]
@@ -5435,6 +5467,7 @@
       "Tennessee Jed",
       "It's All Over Now",
       "Loser  %",
+      "Stuck Inside Of Mobile With The Memphis Blues Again",
       "Box Of Rain"
     ]
   },
@@ -5709,6 +5742,7 @@
       "Althea",
       "Walkin' Blues",
       "Iko Iko",
+      "Stuck Inside Of Mobile With The Memphis Blues Again",
       "Bird Song"
     ]
   },
@@ -6212,7 +6246,8 @@
       "Friend Of The Devil",
       "Me And My Uncle",
       "Big River",
-      "Ramble On Rose"
+      "Ramble On Rose",
+      "Stuck Inside Of Mobile With The Memphis Blues Again"
     ]
   },
   {
@@ -8669,6 +8704,7 @@
       "Me And My Uncle",
       "Big River",
       "It Must Have Been The Roses",
+      "Stuck Inside Of Mobile With The Memphis Blues Again",
       "Help On The Way",
       "Slipknot!",
       "Franklin's Tower"
@@ -10396,6 +10432,7 @@
       "Cold Rain And Snow",
       "Wang Dang Doodle",
       "Loser",
+      "Stuck Inside Of Mobile With The Memphis Blues Again",
       "Broken Arrow (first time played)",
       "Way To Go Home",
       "Viola Lee Blues-",
@@ -14777,6 +14814,7 @@
       "Walkin' Blues",
       "Broken Arrow",
       "Ramble On Rose",
+      "Stuck Inside Of Mobile With The Memphis Blues Again",
       "Deal"
     ]
   },
@@ -17433,6 +17471,7 @@
       "Me And My Uncle",
       "Maggie's Farm",
       "High Time",
+      "Stuck Inside Of Mobile With The Memphis Blues Again",
       "Tennessee Jed",
       "Valley Road"
     ]
@@ -19652,6 +19691,7 @@
       "Franklin's Tower",
       "Little Red Rooster",
       "Loser",
+      "Stuck Inside Of Mobile With The Memphis Blues Again",
       "Tennessee Jed"
     ]
   },
